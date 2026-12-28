@@ -6,9 +6,14 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../logs/presentation/gate_logs_screen.dart';
 
 class GateScannerScreen extends ConsumerStatefulWidget {
-  const GateScannerScreen({super.key, this.enableCamera = true});
+  const GateScannerScreen({
+    super.key,
+    this.enableCamera = true,
+    this.onLinkUnassignedTag,
+  });
 
   final bool enableCamera;
+  final void Function(Map<String, dynamic> tag)? onLinkUnassignedTag;
 
   @override
   ConsumerState<GateScannerScreen> createState() => _GateScannerScreenState();
@@ -295,6 +300,18 @@ class _GateScannerScreenState extends ConsumerState<GateScannerScreen> {
                         'QR: ${tag?['code'] ?? '—'}',
                         style: FudTypography.bodySm(),
                       ),
+                      if (biker == null &&
+                          tag != null &&
+                          tag['status']?.toString() == 'UNASSIGNED' &&
+                          widget.onLinkUnassignedTag != null) ...[
+                        const SizedBox(height: 12),
+                        FudPrimaryButton(
+                          label: 'Link This QR Sticker to a Biker',
+                          icon: Icons.link,
+                          onPressed: () =>
+                              widget.onLinkUnassignedTag!(Map<String, dynamic>.from(tag)),
+                        ),
+                      ],
                       if (biker != null) ...[
                         const Divider(height: 20),
                         _InfoRow('Bike Plate No.', biker['plateNumber']?.toString() ?? '—'),

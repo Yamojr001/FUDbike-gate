@@ -5,6 +5,7 @@ import 'package:fud_core/fud_core.dart';
 import '../features/auth/domain/gate_auth_controller.dart';
 import '../features/auth/presentation/gate_setup_screen.dart';
 import '../features/auth/presentation/gate_sign_in_screen.dart';
+import '../features/link_qr/presentation/gate_link_qr_screen.dart';
 import '../features/logs/presentation/gate_logs_screen.dart';
 import '../features/profile/presentation/gate_profile_screen.dart';
 import '../features/scanner/presentation/gate_scanner_screen.dart';
@@ -51,6 +52,7 @@ class _GateRootRouter extends ConsumerStatefulWidget {
 class _GateRootRouterState extends ConsumerState<_GateRootRouter> {
   int _tabIndex = 0;
   bool _splashHoldActive = false;
+  Map<String, dynamic>? _pendingLinkTag;
   StreamSubscription<List<String>>? _realtimeSub;
 
   @override
@@ -122,7 +124,22 @@ class _GateRootRouterState extends ConsumerState<_GateRootRouter> {
           body: IndexedStack(
             index: _tabIndex,
             children: [
-              GateScannerScreen(enableCamera: widget.enableCamera),
+              GateScannerScreen(
+                enableCamera: widget.enableCamera,
+                onLinkUnassignedTag: (tag) {
+                  setState(() {
+                    _pendingLinkTag = tag;
+                    _tabIndex = 1;
+                  });
+                },
+              ),
+              GateLinkQrScreen(
+                enableCamera: widget.enableCamera,
+                preselectedTag: _pendingLinkTag,
+                onPreselectedConsumed: () {
+                  if (mounted) setState(() => _pendingLinkTag = null);
+                },
+              ),
               const GateLogsScreen(),
               const GateProfileScreen(),
             ],
@@ -133,7 +150,7 @@ class _GateRootRouterState extends ConsumerState<_GateRootRouter> {
             indicatorColor: FudColors.primaryContainer,
             onDestinationSelected: (idx) {
               setState(() => _tabIndex = idx);
-              if (idx == 1) {
+              if (idx == 2) {
                 ref.invalidate(gateLogsProvider);
               }
             },
@@ -142,6 +159,11 @@ class _GateRootRouterState extends ConsumerState<_GateRootRouter> {
                 icon: Icon(Icons.qr_code_scanner_outlined),
                 selectedIcon: Icon(Icons.qr_code_scanner, color: FudColors.primary),
                 label: 'Scan',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.link_outlined),
+                selectedIcon: Icon(Icons.link, color: FudColors.primary),
+                label: 'Link QR',
               ),
               NavigationDestination(
                 icon: Icon(Icons.fact_check_outlined),
