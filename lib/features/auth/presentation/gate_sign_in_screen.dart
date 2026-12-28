@@ -213,6 +213,8 @@ class _GateSignInScreenState extends ConsumerState<GateSignInScreen> {
                 style: FudTypography.bodySm(color: FudColors.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 12),
+              const FudLegalFooterNotice(),
             ],
           ),
         ),

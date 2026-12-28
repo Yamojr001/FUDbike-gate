@@ -51,6 +51,8 @@ class GateProfileScreen extends ConsumerWidget {
             hasPin: user?.hasPin ?? false,
             onPinSaved: () => ref.read(gateAuthProvider.notifier).bootstrap(),
           ),
+          const SizedBox(height: 14),
+          const FudLegalLinksCard(),
           const SizedBox(height: 16),
           SizedBox(
             height: 44,
