@@ -5,7 +5,7 @@ import 'app/gate_app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  const envName = String.fromEnvironment('FUD_ENV', defaultValue: 'dev');
+  const envName = String.fromEnvironment('FUD_ENV', defaultValue: 'prod');
   final env = switch (envName) {
     'prod' => FudEnvironment.prod,
     'staging' => FudEnvironment.staging,
