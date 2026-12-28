@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fud_core/fud_core.dart';
@@ -50,11 +51,18 @@ class _GateRootRouter extends ConsumerStatefulWidget {
 class _GateRootRouterState extends ConsumerState<_GateRootRouter> {
   int _tabIndex = 0;
   bool _splashHoldActive = false;
+  StreamSubscription<List<String>>? _realtimeSub;
 
   @override
   void initState() {
     super.initState();
     _splashHoldActive = widget.enableSplashDelay;
+    final socket = ref.read(fudSocketClientProvider);
+    _realtimeSub = socket.realtimeChangedStream.listen((topics) {
+      if (mounted && (topics.contains('gate-qr') || topics.contains('*'))) {
+        ref.invalidate(gateLogsProvider);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final minSplash = _splashHoldActive
           ? Future<void>.delayed(const Duration(milliseconds: 1600))
@@ -66,12 +74,32 @@ class _GateRootRouterState extends ConsumerState<_GateRootRouter> {
       if (mounted && _splashHoldActive) {
         setState(() => _splashHoldActive = false);
       }
+      if (mounted && ref.read(gateAuthProvider).stage == GateAuthStage.authenticated) {
+        unawaited(ref.read(fudSocketClientProvider).connect());
+      }
     });
+  }
+
+  @override
+  void dispose() {
+    _realtimeSub?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(gateAuthProvider);
+
+    ref.listen<GateAuthStage>(
+      gateAuthProvider.select((s) => s.stage),
+      (prev, next) {
+        if (next == GateAuthStage.authenticated && prev != GateAuthStage.authenticated) {
+          unawaited(ref.read(fudSocketClientProvider).connect());
+        } else if (next == GateAuthStage.unauthenticated) {
+          ref.read(fudSocketClientProvider).disconnect();
+        }
+      },
+    );
 
     if (_splashHoldActive || auth.stage == GateAuthStage.loading) {
       return const FudSplashScreen(
